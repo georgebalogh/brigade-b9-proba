@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../BrigadeB9Proba.Common/BrigadeB9Proba.Common.csproj" />
+  </ItemGroup>
+</Project>

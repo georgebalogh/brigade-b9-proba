@@ -16,4 +16,17 @@ public class HungarianGreetingTests
 
         Assert.Equal(expected, await api.GetTextAsync($"name=Anna&lang={lang}"));
     }
+
+    [Theory]
+    [Trait("ac", "AC-002-02")]
+    [InlineData(15, "lang=hu", "Szia, világ!")]
+    [InlineData(15, "name=%20%20&lang=hu", "Szia, világ!")]
+    [InlineData(8, "name=&lang=hu", "Jó reggelt, világ!")]
+    [InlineData(15, "lang=HU", "Szia, világ!")]
+    public async Task Hungarian_callers_without_a_name_greet_the_world_in_Hungarian(int hour, string query, string expected)
+    {
+        using var api = new GreetingApi(hour);
+
+        Assert.Equal(expected, await api.GetTextAsync(query));
+    }
 }

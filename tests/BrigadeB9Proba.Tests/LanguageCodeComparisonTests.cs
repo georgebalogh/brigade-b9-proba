@@ -47,4 +47,17 @@ public class LanguageCodeComparisonTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(expected, await api.GetTextAsync(query));
     }
+
+    [Theory]
+    [Trait("ac", "AC-D-010")]
+    [InlineData(15, "name=Anna&lang=H%C2%ADU", "Szia, Anna!")]
+    [InlineData(15, "name=Anna&lang=D%C2%ADe", "Hallo, Anna!")]
+    [InlineData(15, "name=Anna", "Hello, Anna!")]
+    [InlineData(8, "name=Anna&lang=", "Good morning, Anna!")]
+    public async Task Lang_selects_the_language_and_missing_or_empty_lang_stays_English(int hour, string query, string expected)
+    {
+        using var api = new GreetingApi(hour);
+
+        Assert.Equal(expected, await api.GetTextAsync(query));
+    }
 }

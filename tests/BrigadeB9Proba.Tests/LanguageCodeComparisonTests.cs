@@ -1,6 +1,6 @@
 namespace BrigadeB9Proba.Tests;
 
-// Check that the Hungarian code matches under invariant-culture, case-insensitive comparison.
+// Check that the Hungarian and German codes match under invariant-culture, case-insensitive comparison.
 public class LanguageCodeComparisonTests
 {
     [Theory]
@@ -10,6 +10,19 @@ public class LanguageCodeComparisonTests
     [InlineData(15, "lang=h%C2%ADu", "Szia, világ!")]
     [InlineData(15, "name=Anna&lang=HU", "Szia, Anna!")]
     public async Task Hungarian_code_is_matched_with_invariant_culture_ignoring_case(int hour, string query, string expected)
+    {
+        using var api = new GreetingApi(hour);
+
+        Assert.Equal(expected, await api.GetTextAsync(query));
+    }
+
+    [Theory]
+    [Trait("ac", "AC-D-008")]
+    [InlineData(8, "name=Anna&lang=D%C2%ADE", "Guten Morgen, Anna!")]
+    [InlineData(15, "name=Anna&lang=d%C2%ADe", "Hallo, Anna!")]
+    [InlineData(15, "lang=d%C2%ADe", "Hallo, Welt!")]
+    [InlineData(8, "lang=De", "Guten Morgen, Welt!")]
+    public async Task German_code_is_matched_with_invariant_culture_ignoring_case(int hour, string query, string expected)
     {
         using var api = new GreetingApi(hour);
 

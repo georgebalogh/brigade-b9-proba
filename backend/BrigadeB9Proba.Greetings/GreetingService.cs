@@ -6,7 +6,7 @@ namespace BrigadeB9Proba.Greetings;
 public sealed class GreetingService(TimeProvider time)
 {
     static readonly Dictionary<string, (string Morning, string Daytime, string DefaultName)> Phrases =
-        new(StringComparer.OrdinalIgnoreCase)
+        new(StringComparer.InvariantCultureIgnoreCase)
         {
             ["hu"] = ("Jó reggelt", "Szia", "világ"),
             ["de"] = ("Guten Morgen", "Hallo", "Welt"),

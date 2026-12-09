@@ -23,4 +23,23 @@ public class NameLengthLimitTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(salutation + FortyLetters + "!", await api.GetTextAsync(query));
     }
+
+    [Theory]
+    [Trait("ac", "AC-006-01")]
+    [InlineData(15, "name=", 'a', 41, "")]
+    [InlineData(8, "name=", 'a', 41, "&lang=hu")]
+    [InlineData(20, "name=", 'b', 60, "&lang=de")]
+    [InlineData(15, "name=%20%20", 'a', 41, "%20%20")]
+    public async Task A_name_longer_than_40_characters_is_rejected_with_an_error_message(int hour, string prefix, char letter, int count, string suffix)
+    {
+        var query = prefix + new string(letter, count) + suffix;
+        using var api = new GreetingApi(hour);
+        using var client = api.CreateClient();
+
+        using var response = await client.GetAsync($"/api/greeting?{query}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("text/plain", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("The name is too long (max. 40 characters).", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
 }

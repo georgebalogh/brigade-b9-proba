@@ -1,4 +1,6 @@
+using BrigadeB9Proba.Common;
 using BrigadeB9Proba.Greetings;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 // Configure the application and its dependencies.
 var builder = WebApplication.CreateBuilder(args);
@@ -9,7 +11,10 @@ var app = builder.Build();
 
 app.MapOpenApi();
 
-app.MapGet("/api/greeting", (string? name, string? lang, GreetingService greetings) => greetings.For(name, lang));
+app.MapGet("/api/greeting", Results<Ok<Greeting>, ContentHttpResult> (string? name, string? lang, GreetingService greetings) =>
+    Names.IsTooLong(name)
+        ? TypedResults.Text($"The name is too long (max. {Names.MaxLength} characters).", "text/plain", statusCode: StatusCodes.Status400BadRequest)
+        : TypedResults.Ok(greetings.For(name, lang)));
 
 app.Run();
 

@@ -9,4 +9,4 @@ dotnet test BrigadeB9Proba.slnx
 dotnet run --project backend/BrigadeB9Proba.Host
 ```
 
-
+_A B9 próba 4. lépése: közvetlen módosítás a develop ágon (BEHIND)._

@@ -16,6 +16,8 @@ app.MapGet("/api/greeting", Results<Ok<Greeting>, ContentHttpResult> (string? na
         ? TypedResults.Text($"The name is too long (max. {Names.MaxLength} characters).", "text/plain", statusCode: StatusCodes.Status400BadRequest)
         : TypedResults.Ok(greetings.For(name, lang)));
 
+app.MapGet("/api/greeting/count", (GreetingService greetings) => TypedResults.Ok(new GreetingCount(greetings.Served)));
+
 app.Run();
 
 // WebApplicationFactory uses this entry point in tests.

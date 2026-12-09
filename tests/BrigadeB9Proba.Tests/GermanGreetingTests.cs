@@ -16,4 +16,17 @@ public class GermanGreetingTests
 
         Assert.Equal(expected, await api.GetTextAsync($"name=Anna&lang={lang}"));
     }
+
+    [Theory]
+    [Trait("ac", "AC-003-02")]
+    [InlineData(15, "lang=de", "Hallo, Welt!")]
+    [InlineData(15, "name=%20%20&lang=de", "Hallo, Welt!")]
+    [InlineData(8, "name=&lang=de", "Guten Morgen, Welt!")]
+    [InlineData(15, "lang=DE", "Hallo, Welt!")]
+    public async Task German_callers_without_a_name_greet_the_world_in_German(int hour, string query, string expected)
+    {
+        using var api = new GreetingApi(hour);
+
+        Assert.Equal(expected, await api.GetTextAsync(query));
+    }
 }

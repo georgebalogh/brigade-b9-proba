@@ -12,8 +12,14 @@ public sealed class GreetingService(TimeProvider time)
             ["de"] = ("Guten Morgen", "Hallo", "Hallo", "Welt"),
         };
 
+    long served;
+
+    // The number of greetings served by this instance since the program started.
+    public long Served => Interlocked.Read(ref served);
+
     public Greeting For(string? name, string? lang = null)
     {
+        Interlocked.Increment(ref served);
         var (morning, daytime, evening, defaultName) = lang is not null && Phrases.TryGetValue(lang, out var phrases)
             ? phrases
             : ("Good morning", "Hello", "Good evening", "world");

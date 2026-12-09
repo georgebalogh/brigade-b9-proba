@@ -9,6 +9,7 @@ public sealed class GreetingService(TimeProvider time)
         new(StringComparer.OrdinalIgnoreCase)
         {
             ["hu"] = ("Jó reggelt", "Szia", "világ"),
+            ["de"] = ("Guten Morgen", "Hallo", "world"),
         };
 
     public Greeting For(string? name, string? lang = null)

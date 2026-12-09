@@ -9,7 +9,7 @@ var app = builder.Build();
 
 app.MapOpenApi();
 
-app.MapGet("/api/greeting", (string? name, GreetingService greetings) => greetings.For(name));
+app.MapGet("/api/greeting", (string? name, string? lang, GreetingService greetings) => greetings.For(name, lang));
 
 app.Run();
 

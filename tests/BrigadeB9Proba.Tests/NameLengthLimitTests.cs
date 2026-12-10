@@ -21,7 +21,7 @@ public class NameLengthLimitTests
         using var response = await client.GetAsync($"/api/greeting?{query}", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(salutation + "A" + new string('a', 39) + "!", await api.GetTextAsync(query));
+        Assert.Equal(salutation + "A" + new string('a', 19) + "…!", await api.GetTextAsync(query));
     }
 
     [Theory]

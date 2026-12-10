@@ -14,5 +14,17 @@ public static class Names
     public static string Normalize(string? name, string defaultName) =>
         string.IsNullOrWhiteSpace(name) ? defaultName : Capitalize(name.Trim());
 
+    public const int DisplayLength = 20;
+
+    // A name longer than DisplayLength is cut to its first DisplayLength characters followed by "…",
+    // keeping a surrogate pair at the cut whole.
+    public static string Shorten(string name)
+    {
+        if (name.Length <= DisplayLength)
+            return name;
+        var length = char.IsHighSurrogate(name[DisplayLength - 1]) ? DisplayLength + 1 : DisplayLength;
+        return name[..length] + "…";
+    }
+
     static string Capitalize(string name) => char.ToUpperInvariant(name[0]) + name[1..];
 }

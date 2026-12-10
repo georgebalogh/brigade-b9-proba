@@ -31,6 +31,6 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
         history.Add(new GreetingHistoryEntry(normalized, code, now));
         var hour = now.Hour;
         var phrase = hour < 10 ? morning : hour < 18 ? daytime : evening;
-        return new($"{phrase}, {normalized}!");
+        return new($"{phrase}, {Names.Shorten(normalized)}!");
     }
 }

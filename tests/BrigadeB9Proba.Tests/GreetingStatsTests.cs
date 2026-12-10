@@ -140,6 +140,70 @@ public class GreetingStatsTests
             ByLanguage(await GetStatsAsync(leadingSpace)));
     }
 
+    [Fact]
+    [Trait("ac", "AC-018-01")]
+    public async Task The_stats_show_the_five_most_often_greeted_names()
+    {
+        using var fresh = new GreetingApi(15);
+        Assert.Empty(TopNames(await GetStatsAsync(fresh)));
+
+        using var three = new GreetingApi(15);
+        await GreetAsync(three, "name=Anna", 3);
+        await GreetAsync(three, "name=Ben", 1);
+        await GreetAsync(three, "name=Cecil", 2);
+        Assert.Equal([("Anna", 3L), ("Cecil", 2L), ("Ben", 1L)], TopNames(await GetStatsAsync(three)));
+
+        using var many = new GreetingApi(15);
+        await GreetAsync(many, "name=Anna", 3);
+        await GreetAsync(many, "name=Ben", 2);
+        await GreetAsync(many, "name=Cecil", 2);
+        await GreetAsync(many, "name=Gabi", 1);
+        await GreetAsync(many, "name=Feri", 1);
+        await GreetAsync(many, "name=Emil", 1);
+        await GreetAsync(many, "name=Dora", 1);
+        Assert.Equal(
+            [("Anna", 3L), ("Ben", 2L), ("Cecil", 2L), ("Dora", 1L), ("Emil", 1L)],
+            TopNames(await GetStatsAsync(many)));
+
+        using var unnamed = new GreetingApi(15);
+        await unnamed.GetTextAsync("");
+        await unnamed.GetTextAsync("name=%20%20");
+        await unnamed.GetTextAsync("lang=hu");
+        await unnamed.GetTextAsync("name=Anna");
+        Assert.Equal([("Anna", 1L)], TopNames(await GetStatsAsync(unnamed)));
+
+        using var normalized = new GreetingApi(15);
+        await normalized.GetTextAsync("name=anna");
+        await normalized.GetTextAsync("name=%20Anna%20");
+        await normalized.GetTextAsync("name=Anna&lang=de");
+        Assert.Equal([("Anna", 3L)], TopNames(await GetStatsAsync(normalized)));
+
+        using var accented = new GreetingApi(15);
+        await accented.GetTextAsync("name=Zoe");
+        await accented.GetTextAsync("name=%C3%89va");
+        await accented.GetTextAsync("name=Anna");
+        Assert.Equal(
+            [("Anna", 1L), ("Éva", 1L), ("Zoe", 1L)],
+            TopNames(await GetStatsAsync(accented)));
+    }
+
+    static async Task GreetAsync(GreetingApi api, string query, int times)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            await api.GetTextAsync(query);
+        }
+    }
+
+    static List<(string Name, long Count)> TopNames(JsonElement stats)
+    {
+        var topNames = stats.GetProperty("topNames");
+        Assert.Equal(JsonValueKind.Array, topNames.ValueKind);
+        return topNames.EnumerateArray()
+            .Select(e => (e.GetProperty("name").GetString()!, e.GetProperty("count").GetInt64()))
+            .ToList();
+    }
+
     static Dictionary<string, long> ByLanguage(JsonElement stats)
     {
         var byLanguage = stats.GetProperty("byLanguage");

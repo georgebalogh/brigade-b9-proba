@@ -14,6 +14,7 @@ public sealed class GreetingService(TimeProvider time)
 
     readonly Lock gate = new();
     readonly Dictionary<string, long> byLanguage = new(StringComparer.Ordinal);
+    readonly Dictionary<string, long> names = new(StringComparer.Ordinal);
     long served;
     DateOnly countedDay;
     long today;
@@ -28,6 +29,7 @@ public sealed class GreetingService(TimeProvider time)
         var (code, morning, daytime, evening, defaultName) = lang is not null && Phrases.TryGetValue(lang, out var phrases)
             ? phrases
             : ("en", "Good morning", "Hello", "Good evening", "world");
+        var normalized = Names.Normalize(name, defaultName);
         lock (gate)
         {
             var day = DateOnly.FromDateTime(now.DateTime);
@@ -38,13 +40,17 @@ public sealed class GreetingService(TimeProvider time)
             }
             today++;
             byLanguage[code] = byLanguage.GetValueOrDefault(code) + 1;
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                names[normalized] = names.GetValueOrDefault(normalized) + 1;
+            }
         }
         var hour = now.Hour;
         var phrase = hour < 10 ? morning : hour < 18 ? daytime : evening;
-        return new($"{phrase}, {Names.Normalize(name, defaultName)}!");
+        return new($"{phrase}, {normalized}!");
     }
 
-    // The statistics of the greetings served on the current local day and per language since the program started.
+    // The statistics of the greetings served on the current local day, per language and the five most often greeted names since the program started.
     public GreetingStats Stats()
     {
         var day = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
@@ -52,7 +58,13 @@ public sealed class GreetingService(TimeProvider time)
         {
             return new GreetingStats(
                 day == countedDay ? today : 0,
-                new Dictionary<string, long>(byLanguage, StringComparer.Ordinal));
+                new Dictionary<string, long>(byLanguage, StringComparer.Ordinal),
+                names
+                    .OrderByDescending(n => n.Value)
+                    .ThenBy(n => n.Key, StringComparer.InvariantCulture)
+                    .Take(5)
+                    .Select(n => new NameCount(n.Key, n.Value))
+                    .ToList());
         }
     }
 }

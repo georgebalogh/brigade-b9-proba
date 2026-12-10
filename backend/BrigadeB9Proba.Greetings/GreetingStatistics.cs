@@ -12,17 +12,20 @@ public sealed class GreetingStatistics(TimeProvider time)
     DateOnly countedDay;
     long today;
 
-    // Counts one greeting served on the given local day in the given language, and the greeted name when the caller gave one; a new day starts the day count again.
+    // Counts one greeting served on the given local day in the given language, and the greeted name when the caller gave one; a later day starts the day count again, and a greeting of an earlier day recorded late leaves the day count unchanged.
     public void Record(DateOnly day, string code, string? greetedName)
     {
         lock (gate)
         {
-            if (day != countedDay)
+            if (day > countedDay)
             {
                 countedDay = day;
                 today = 0;
             }
-            today++;
+            if (day == countedDay)
+            {
+                today++;
+            }
             byLanguage[code] = byLanguage.GetValueOrDefault(code) + 1;
             if (greetedName is not null)
             {

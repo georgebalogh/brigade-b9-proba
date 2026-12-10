@@ -1,5 +1,8 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
+using BrigadeB9Proba.Greetings;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BrigadeB9Proba.Tests;
 
@@ -73,6 +76,38 @@ public class GreetingHistoryTests
         var afterOthers = await GetHistoryAsync(others);
         Assert.Equal(JsonValueKind.Array, afterOthers.ValueKind);
         Assert.Equal(0, afterOthers.GetArrayLength());
+    }
+
+    [Fact]
+    [Trait("ac", "AC-019-03")]
+    public async Task The_history_opens_within_200_milliseconds_and_never_holds_more_than_ten_greetings()
+    {
+        using var api = new GreetingApi(15);
+        var service = api.Services.GetRequiredService<GreetingService>();
+        for (var i = 0; i < 10000; i++)
+        {
+            service.For("Anna");
+        }
+        Assert.Equal(10, (await GetHistoryAsync(api)).GetArrayLength());
+        for (var i = 0; i < 20; i++)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            var history = await GetHistoryAsync(api);
+            stopwatch.Stop();
+            Assert.Equal(10, history.GetArrayLength());
+            Assert.InRange(stopwatch.Elapsed, TimeSpan.Zero, TimeSpan.FromMilliseconds(200));
+        }
+
+        var direct = new GreetingHistory();
+        var start = new DateTimeOffset(2026, 10, 17, 15, 0, 0, TimeSpan.Zero);
+        for (var i = 1; i <= 100000; i++)
+        {
+            direct.Add(new GreetingHistoryEntry("Guest" + i, "en", start.AddSeconds(i)));
+        }
+        var latest = direct.Latest();
+        Assert.Equal(10, latest.Count);
+        Assert.Equal(new GreetingHistoryEntry("Guest100000", "en", start.AddSeconds(100000)), latest[0]);
+        Assert.Equal(new GreetingHistoryEntry("Guest99991", "en", start.AddSeconds(99991)), latest[9]);
     }
 
     static DateTimeOffset At(int hour, int minute) => new(2026, 10, 17, hour, minute, 0, TimeSpan.Zero);

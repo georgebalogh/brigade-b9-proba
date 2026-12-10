@@ -3,6 +3,9 @@ namespace BrigadeB9Proba.Greetings;
 // Keeps the statistics of the served greetings: the number of greetings on the current local day, per language and per greeted name since the program started.
 public sealed class GreetingStatistics(TimeProvider time)
 {
+    // The overview lists at most this many of the most often greeted names (owner decision D-020).
+    const int TopNamesCount = 5;
+
     readonly Lock gate = new();
     readonly Dictionary<string, long> byLanguage = new(StringComparer.Ordinal);
     readonly Dictionary<string, long> names = new(StringComparer.Ordinal);
@@ -37,7 +40,7 @@ public sealed class GreetingStatistics(TimeProvider time)
             var topNames = names
                 .OrderByDescending(n => n.Value)
                 .ThenBy(n => n.Key, StringComparer.InvariantCulture)
-                .Take(5)
+                .Take(TopNamesCount)
                 .Select(n => new NameCount(n.Key, n.Value))
                 .ToList();
             return new(day == countedDay ? today : 0, new Dictionary<string, long>(byLanguage, StringComparer.Ordinal), topNames);

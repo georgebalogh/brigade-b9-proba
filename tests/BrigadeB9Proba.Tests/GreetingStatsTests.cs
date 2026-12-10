@@ -83,6 +83,31 @@ public class GreetingStatsTests
             ByLanguage(await GetStatsAsync(english)));
     }
 
+    [Fact]
+    [Trait("ac", "AC-017-02")]
+    public async Task Greetings_requested_without_a_language_count_as_English()
+    {
+        using var noLanguage = new GreetingApi(15);
+        await noLanguage.GetTextAsync("");
+        await noLanguage.GetTextAsync("name=Anna");
+        Assert.Equal(
+            new Dictionary<string, long> { ["en"] = 2 },
+            ByLanguage(await GetStatsAsync(noLanguage)));
+
+        using var emptyLanguage = new GreetingApi(8);
+        await emptyLanguage.GetTextAsync("name=Anna&lang=");
+        Assert.Equal(
+            new Dictionary<string, long> { ["en"] = 1 },
+            ByLanguage(await GetStatsAsync(emptyLanguage)));
+
+        using var evening = new GreetingApi(20);
+        await evening.GetTextAsync("name=Anna");
+        await evening.GetTextAsync("name=Anna&lang=de");
+        Assert.Equal(
+            new Dictionary<string, long> { ["en"] = 1, ["de"] = 1 },
+            ByLanguage(await GetStatsAsync(evening)));
+    }
+
     static Dictionary<string, long> ByLanguage(JsonElement stats)
     {
         var byLanguage = stats.GetProperty("byLanguage");

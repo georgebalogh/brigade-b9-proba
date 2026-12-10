@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<GreetingStatistics>();
 builder.Services.AddSingleton<GreetingService>();
 var app = builder.Build();
 
@@ -17,6 +18,8 @@ app.MapGet("/api/greeting", Results<Ok<Greeting>, ContentHttpResult> (string? na
         : TypedResults.Ok(greetings.For(name, lang)));
 
 app.MapGet("/api/greeting/count", (GreetingService greetings) => TypedResults.Ok(new GreetingCount(greetings.Served)));
+
+app.MapGet("/api/greeting/stats", (GreetingStatistics statistics) => TypedResults.Ok(statistics.Snapshot()));
 
 app.Run();
 

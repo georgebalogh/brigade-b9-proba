@@ -3,7 +3,8 @@ using System.Text.Json;
 
 namespace BrigadeB9Proba.Tests;
 
-// Check that names of at most 20 characters after trimming are greeted without shortening,
+// Check that names longer than 20 characters after trimming are greeted with their first 20 characters and "…",
+// that names of at most 20 characters after trimming are greeted without shortening,
 // that names longer than 40 characters are still rejected instead of shortened,
 // and that the greeting history and statistics keep the full long name.
 public class NameTruncationTests
@@ -22,6 +23,25 @@ public class NameTruncationTests
         { 8, "name=" + new string('a', 41) + "&lang=hu" },
         { 20, "name=" + new string('b', 100) + "&lang=de" },
     };
+
+    public static TheoryData<int, string, string> LongNames => new()
+    {
+        { 15, "name=Maximilianus%20Augustinus", "Hello, Maximilianus Augusti…!" },
+        { 15, "name=" + new string('a', 21), "Hello, A" + new string('a', 19) + "…!" },
+        { 8, "name=%20%20maximilianus%20augustinus%20&lang=hu", "Jó reggelt, Maximilianus augusti…!" },
+        { 20, "name=" + new string('b', 40) + "&lang=de", "Hallo, B" + new string('b', 19) + "…!" },
+        { 15, "name=" + new string('a', 19) + "%F0%9F%98%80bb", "Hello, A" + new string('a', 18) + "😀…!" },
+    };
+
+    [Theory]
+    [Trait("ac", "AC-020-01")]
+    [MemberData(nameof(LongNames))]
+    public async Task Name_longer_than_20_characters_is_shortened_with_an_ellipsis(int hour, string query, string expected)
+    {
+        using var api = new GreetingApi(hour);
+
+        Assert.Equal(expected, await api.GetTextAsync(query));
+    }
 
     [Theory]
     [Trait("ac", "AC-020-02")]

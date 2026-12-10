@@ -5,14 +5,15 @@ namespace BrigadeB9Proba.Greetings;
 // Use the morning greeting before 10 a.m. and the evening greeting from 6 p.m. local time, in the caller's language when it is known.
 public sealed class GreetingService(TimeProvider time)
 {
-    static readonly Dictionary<string, (string Morning, string Daytime, string Evening, string DefaultName)> Phrases =
+    static readonly Dictionary<string, (string Code, string Morning, string Daytime, string Evening, string DefaultName)> Phrases =
         new(StringComparer.InvariantCultureIgnoreCase)
         {
-            ["hu"] = ("Jó reggelt", "Szia", "Szia", "világ"),
-            ["de"] = ("Guten Morgen", "Hallo", "Hallo", "Welt"),
+            ["hu"] = ("hu", "Jó reggelt", "Szia", "Szia", "világ"),
+            ["de"] = ("de", "Guten Morgen", "Hallo", "Hallo", "Welt"),
         };
 
     readonly Lock gate = new();
+    readonly Dictionary<string, long> byLanguage = new(StringComparer.Ordinal);
     long served;
     DateOnly countedDay;
     long today;
@@ -24,6 +25,9 @@ public sealed class GreetingService(TimeProvider time)
     {
         Interlocked.Increment(ref served);
         var now = time.GetLocalNow();
+        var (code, morning, daytime, evening, defaultName) = lang is not null && Phrases.TryGetValue(lang, out var phrases)
+            ? phrases
+            : ("en", "Good morning", "Hello", "Good evening", "world");
         lock (gate)
         {
             var day = DateOnly.FromDateTime(now.DateTime);
@@ -33,22 +37,22 @@ public sealed class GreetingService(TimeProvider time)
                 today = 0;
             }
             today++;
+            byLanguage[code] = byLanguage.GetValueOrDefault(code) + 1;
         }
-        var (morning, daytime, evening, defaultName) = lang is not null && Phrases.TryGetValue(lang, out var phrases)
-            ? phrases
-            : ("Good morning", "Hello", "Good evening", "world");
         var hour = now.Hour;
         var phrase = hour < 10 ? morning : hour < 18 ? daytime : evening;
         return new($"{phrase}, {Names.Normalize(name, defaultName)}!");
     }
 
-    // The statistics of the greetings served on the current local day.
+    // The statistics of the greetings served on the current local day and per language since the program started.
     public GreetingStats Stats()
     {
         var day = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
         lock (gate)
         {
-            return new GreetingStats(day == countedDay ? today : 0);
+            return new GreetingStats(
+                day == countedDay ? today : 0,
+                new Dictionary<string, long>(byLanguage, StringComparer.Ordinal));
         }
     }
 }

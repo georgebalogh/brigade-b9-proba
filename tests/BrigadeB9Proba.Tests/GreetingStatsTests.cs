@@ -51,6 +51,45 @@ public class GreetingStatsTests
         Assert.Equal(0, (await GetStatsAsync(midnight)).GetProperty("today").GetInt64());
     }
 
+    [Fact]
+    [Trait("ac", "AC-017-01")]
+    public async Task The_stats_report_the_number_of_greetings_given_in_each_language()
+    {
+        using var fresh = new GreetingApi(15);
+        Assert.Empty(ByLanguage(await GetStatsAsync(fresh)));
+
+        using var mixedCase = new GreetingApi(15);
+        await mixedCase.GetTextAsync("name=Anna&lang=hu");
+        await mixedCase.GetTextAsync("name=Ben&lang=HU");
+        await mixedCase.GetTextAsync("name=Anna&lang=de");
+        Assert.Equal(
+            new Dictionary<string, long> { ["hu"] = 2, ["de"] = 1 },
+            ByLanguage(await GetStatsAsync(mixedCase)));
+
+        using var morning = new GreetingApi(8);
+        await morning.GetTextAsync("lang=h%C2%ADu");
+        await morning.GetTextAsync("name=Anna&lang=De");
+        Assert.Equal(
+            new Dictionary<string, long> { ["hu"] = 1, ["de"] = 1 },
+            ByLanguage(await GetStatsAsync(morning)));
+
+        using var english = new GreetingApi(15);
+        await english.GetTextAsync("name=Anna");
+        await english.GetTextAsync("name=Anna");
+        await english.GetTextAsync("name=Anna");
+        await english.GetTextAsync("name=Anna&lang=hu");
+        Assert.Equal(
+            new Dictionary<string, long> { ["en"] = 3, ["hu"] = 1 },
+            ByLanguage(await GetStatsAsync(english)));
+    }
+
+    static Dictionary<string, long> ByLanguage(JsonElement stats)
+    {
+        var byLanguage = stats.GetProperty("byLanguage");
+        Assert.Equal(JsonValueKind.Object, byLanguage.ValueKind);
+        return byLanguage.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt64(), StringComparer.Ordinal);
+    }
+
     static async Task<JsonElement> GetStatsAsync(GreetingApi api)
     {
         using var client = api.CreateClient();

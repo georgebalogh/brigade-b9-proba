@@ -32,7 +32,4 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
         var phrase = hour < 10 ? morning : hour < 18 ? daytime : evening;
         return new($"{phrase}, {normalized}!");
     }
-
-    // The statistics of the greetings served on the current local day, per language and the five most often greeted names since the program started.
-    public GreetingStats Stats() => new(statistics.Today(), statistics.ByLanguage(), statistics.TopNames());
 }

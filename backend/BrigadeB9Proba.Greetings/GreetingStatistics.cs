@@ -28,36 +28,19 @@ public sealed class GreetingStatistics(TimeProvider time)
         }
     }
 
-    // The five most often greeted names since the program started, by count and then by name.
-    public IReadOnlyList<NameCount> TopNames()
+    // The statistics of the greetings served on the current local day, per language and the five most often greeted names since the program started, read together.
+    public GreetingStats Snapshot()
     {
+        var day = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
         lock (gate)
         {
-            return names
+            var topNames = names
                 .OrderByDescending(n => n.Value)
                 .ThenBy(n => n.Key, StringComparer.InvariantCulture)
                 .Take(5)
                 .Select(n => new NameCount(n.Key, n.Value))
                 .ToList();
-        }
-    }
-
-    // The number of greetings served per language code since the program started.
-    public IReadOnlyDictionary<string, long> ByLanguage()
-    {
-        lock (gate)
-        {
-            return new Dictionary<string, long>(byLanguage, StringComparer.Ordinal);
-        }
-    }
-
-    // The number of greetings served on the current local day.
-    public long Today()
-    {
-        var day = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
-        lock (gate)
-        {
-            return day == countedDay ? today : 0;
+            return new(day == countedDay ? today : 0, new Dictionary<string, long>(byLanguage, StringComparer.Ordinal), topNames);
         }
     }
 }

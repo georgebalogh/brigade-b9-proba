@@ -19,7 +19,7 @@ app.MapGet("/api/greeting", Results<Ok<Greeting>, ContentHttpResult> (string? na
 
 app.MapGet("/api/greeting/count", (GreetingService greetings) => TypedResults.Ok(new GreetingCount(greetings.Served)));
 
-app.MapGet("/api/greeting/stats", (GreetingService greetings) => TypedResults.Ok(greetings.Stats()));
+app.MapGet("/api/greeting/stats", (GreetingStatistics statistics) => TypedResults.Ok(statistics.Snapshot()));
 
 app.Run();
 

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<GreetingStatistics>();
 builder.Services.AddSingleton<GreetingService>();
 var app = builder.Build();
 

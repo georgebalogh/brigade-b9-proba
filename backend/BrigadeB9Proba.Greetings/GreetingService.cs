@@ -3,8 +3,10 @@ using BrigadeB9Proba.Common;
 namespace BrigadeB9Proba.Greetings;
 
 // Use the morning greeting before 10 a.m. and the evening greeting from 6 p.m. local time, in the caller's language when it is known.
-public sealed class GreetingService(TimeProvider time)
+public sealed class GreetingService(TimeProvider time, GreetingStatistics statistics)
 {
+    public GreetingService(TimeProvider time) : this(time, new GreetingStatistics(time)) { }
+
     static readonly Dictionary<string, (string Code, string Morning, string Daytime, string Evening, string DefaultName)> Phrases =
         new(StringComparer.InvariantCultureIgnoreCase)
         {
@@ -16,8 +18,6 @@ public sealed class GreetingService(TimeProvider time)
     readonly Dictionary<string, long> byLanguage = new(StringComparer.Ordinal);
     readonly Dictionary<string, long> names = new(StringComparer.Ordinal);
     long served;
-    DateOnly countedDay;
-    long today;
 
     // The number of greetings served by this instance since the program started.
     public long Served => Interlocked.Read(ref served);
@@ -30,15 +30,9 @@ public sealed class GreetingService(TimeProvider time)
             ? phrases
             : ("en", "Good morning", "Hello", "Good evening", "world");
         var normalized = Names.Normalize(name, defaultName);
+        statistics.Record(DateOnly.FromDateTime(now.DateTime));
         lock (gate)
         {
-            var day = DateOnly.FromDateTime(now.DateTime);
-            if (day != countedDay)
-            {
-                countedDay = day;
-                today = 0;
-            }
-            today++;
             byLanguage[code] = byLanguage.GetValueOrDefault(code) + 1;
             if (!string.IsNullOrWhiteSpace(name))
             {
@@ -53,11 +47,11 @@ public sealed class GreetingService(TimeProvider time)
     // The statistics of the greetings served on the current local day, per language and the five most often greeted names since the program started.
     public GreetingStats Stats()
     {
-        var day = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        var today = statistics.Today();
         lock (gate)
         {
             return new GreetingStats(
-                day == countedDay ? today : 0,
+                today,
                 new Dictionary<string, long>(byLanguage, StringComparer.Ordinal),
                 names
                     .OrderByDescending(n => n.Value)

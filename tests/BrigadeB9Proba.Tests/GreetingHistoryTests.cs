@@ -52,6 +52,29 @@ public class GreetingHistoryTests
         Assert.Equal([("Anna", "en", At(15, 0))], Entries(await GetHistoryAsync(others)));
     }
 
+    [Fact]
+    [Trait("ac", "AC-019-02")]
+    public async Task Before_any_greeting_the_history_is_an_empty_list()
+    {
+        using var fresh = new GreetingApi(15);
+        var history = await GetHistoryAsync(fresh);
+        Assert.Equal(JsonValueKind.Array, history.ValueKind);
+        Assert.Equal(0, history.GetArrayLength());
+
+        using var others = new GreetingApi(15);
+        using var client = others.CreateClient();
+        using var tooLong = await client.GetAsync(
+            "/api/greeting?name=" + new string('a', 41), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        using var count = await client.GetAsync("/api/greeting/count", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, count.StatusCode);
+        using var stats = await client.GetAsync("/api/greeting/stats", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, stats.StatusCode);
+        var afterOthers = await GetHistoryAsync(others);
+        Assert.Equal(JsonValueKind.Array, afterOthers.ValueKind);
+        Assert.Equal(0, afterOthers.GetArrayLength());
+    }
+
     static DateTimeOffset At(int hour, int minute) => new(2026, 10, 17, hour, minute, 0, TimeSpan.Zero);
 
     static List<(string Name, string Language, DateTimeOffset Timestamp)> Entries(JsonElement history)

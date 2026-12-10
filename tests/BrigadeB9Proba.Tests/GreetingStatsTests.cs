@@ -108,6 +108,38 @@ public class GreetingStatsTests
             ByLanguage(await GetStatsAsync(evening)));
     }
 
+    [Fact]
+    [Trait("ac", "AC-017-03")]
+    public async Task Greetings_with_an_unknown_language_code_count_as_English()
+    {
+        using var unknown = new GreetingApi(15);
+        await unknown.GetTextAsync("name=Anna&lang=xx");
+        await unknown.GetTextAsync("name=Anna&lang=fr");
+        Assert.Equal(
+            new Dictionary<string, long> { ["en"] = 2 },
+            ByLanguage(await GetStatsAsync(unknown)));
+
+        using var explicitEnglish = new GreetingApi(15);
+        await explicitEnglish.GetTextAsync("name=Anna&lang=en");
+        await explicitEnglish.GetTextAsync("name=Anna&lang=EN");
+        Assert.Equal(
+            new Dictionary<string, long> { ["en"] = 2 },
+            ByLanguage(await GetStatsAsync(explicitEnglish)));
+
+        using var accented = new GreetingApi(15);
+        await accented.GetTextAsync("name=Anna&lang=h%C3%BC");
+        await accented.GetTextAsync("name=Anna&lang=hu");
+        Assert.Equal(
+            new Dictionary<string, long> { ["en"] = 1, ["hu"] = 1 },
+            ByLanguage(await GetStatsAsync(accented)));
+
+        using var leadingSpace = new GreetingApi(15);
+        await leadingSpace.GetTextAsync("lang=%20hu");
+        Assert.Equal(
+            new Dictionary<string, long> { ["en"] = 1 },
+            ByLanguage(await GetStatsAsync(leadingSpace)));
+    }
+
     static Dictionary<string, long> ByLanguage(JsonElement stats)
     {
         var byLanguage = stats.GetProperty("byLanguage");

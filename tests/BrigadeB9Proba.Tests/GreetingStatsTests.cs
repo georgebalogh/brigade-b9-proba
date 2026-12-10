@@ -1,0 +1,43 @@
+using System.Net;
+using System.Text.Json;
+
+namespace BrigadeB9Proba.Tests;
+
+// Check that the statistics endpoint reports how many greetings were served today.
+public class GreetingStatsTests
+{
+    [Fact]
+    [Trait("ac", "AC-016-01")]
+    public async Task The_stats_report_the_number_of_greetings_served_today()
+    {
+        using var fresh = new GreetingApi(15);
+        Assert.Equal(0, (await GetStatsAsync(fresh)).GetProperty("today").GetInt64());
+
+        using var three = new GreetingApi(15);
+        await three.GetTextAsync("name=Anna");
+        await three.GetTextAsync("name=Anna&lang=hu");
+        await three.GetTextAsync("");
+        Assert.Equal(3, (await GetStatsAsync(three)).GetProperty("today").GetInt64());
+
+        using var rejected = new GreetingApi(15);
+        await rejected.GetTextAsync("name=Anna");
+        using var client = rejected.CreateClient();
+        using var tooLong = await client.GetAsync(
+            "/api/greeting?name=" + new string('a', 41), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        using var count = await client.GetAsync("/api/greeting/count", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, count.StatusCode);
+        Assert.Equal(1, (await GetStatsAsync(rejected)).GetProperty("today").GetInt64());
+        Assert.Equal(1, (await GetStatsAsync(rejected)).GetProperty("today").GetInt64());
+    }
+
+    static async Task<JsonElement> GetStatsAsync(GreetingApi api)
+    {
+        using var client = api.CreateClient();
+        using var response = await client.GetAsync("/api/greeting/stats", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var document = JsonDocument.Parse(body);
+        return document.RootElement.Clone();
+    }
+}

@@ -18,6 +18,8 @@ app.MapGet("/api/greeting", Results<Ok<Greeting>, ContentHttpResult> (string? na
 
 app.MapGet("/api/greeting/count", (GreetingService greetings) => TypedResults.Ok(new GreetingCount(greetings.Served)));
 
+app.MapGet("/api/greeting/stats", (GreetingService greetings) => TypedResults.Ok(greetings.Stats()));
+
 app.Run();
 
 // WebApplicationFactory uses this entry point in tests.

@@ -12,7 +12,10 @@ public sealed class GreetingService(TimeProvider time)
             ["de"] = ("Guten Morgen", "Hallo", "Hallo", "Welt"),
         };
 
+    readonly Lock gate = new();
     long served;
+    DateOnly countedDay;
+    long today;
 
     // The number of greetings served by this instance since the program started.
     public long Served => Interlocked.Read(ref served);
@@ -20,11 +23,32 @@ public sealed class GreetingService(TimeProvider time)
     public Greeting For(string? name, string? lang = null)
     {
         Interlocked.Increment(ref served);
+        var now = time.GetLocalNow();
+        lock (gate)
+        {
+            var day = DateOnly.FromDateTime(now.DateTime);
+            if (day != countedDay)
+            {
+                countedDay = day;
+                today = 0;
+            }
+            today++;
+        }
         var (morning, daytime, evening, defaultName) = lang is not null && Phrases.TryGetValue(lang, out var phrases)
             ? phrases
             : ("Good morning", "Hello", "Good evening", "world");
-        var hour = time.GetLocalNow().Hour;
+        var hour = now.Hour;
         var phrase = hour < 10 ? morning : hour < 18 ? daytime : evening;
         return new($"{phrase}, {Names.Normalize(name, defaultName)}!");
+    }
+
+    // The statistics of the greetings served on the current local day.
+    public GreetingStats Stats()
+    {
+        var day = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        lock (gate)
+        {
+            return new GreetingStats(day == countedDay ? today : 0);
+        }
     }
 }

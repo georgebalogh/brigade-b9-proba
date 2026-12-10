@@ -31,6 +31,26 @@ public class GreetingStatsTests
         Assert.Equal(1, (await GetStatsAsync(rejected)).GetProperty("today").GetInt64());
     }
 
+    [Fact]
+    [Trait("ac", "AC-016-02")]
+    public async Task On_a_new_day_the_count_of_todays_greetings_starts_from_zero()
+    {
+        using var nextDay = new GreetingApi(15);
+        await nextDay.GetTextAsync("name=Anna");
+        await nextDay.GetTextAsync("name=Anna");
+        nextDay.Advance(TimeSpan.FromHours(10));
+        Assert.Equal(0, (await GetStatsAsync(nextDay)).GetProperty("today").GetInt64());
+        await nextDay.GetTextAsync("name=Anna");
+        Assert.Equal(1, (await GetStatsAsync(nextDay)).GetProperty("today").GetInt64());
+
+        using var midnight = new GreetingApi(23);
+        await midnight.GetTextAsync("name=Anna");
+        midnight.Advance(TimeSpan.FromMinutes(59));
+        Assert.Equal(1, (await GetStatsAsync(midnight)).GetProperty("today").GetInt64());
+        midnight.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(0, (await GetStatsAsync(midnight)).GetProperty("today").GetInt64());
+    }
+
     static async Task<JsonElement> GetStatsAsync(GreetingApi api)
     {
         using var client = api.CreateClient();

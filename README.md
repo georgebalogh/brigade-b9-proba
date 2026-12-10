@@ -10,3 +10,5 @@ dotnet run --project backend/BrigadeB9Proba.Host
 ```
 
 _A B9 próba 4. lépése: közvetlen módosítás a develop ágon (BEHIND)._
+
+_Az átfogó próba: kézi módosítás a develop ágon, a mérföldkövön kívül._

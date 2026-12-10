@@ -1,14 +1,15 @@
 namespace BrigadeB9Proba.Greetings;
 
-// Keeps the statistics of the served greetings: the number of greetings on the current local day.
+// Keeps the statistics of the served greetings: the number of greetings on the current local day and per language since the program started.
 public sealed class GreetingStatistics(TimeProvider time)
 {
     readonly Lock gate = new();
+    readonly Dictionary<string, long> byLanguage = new(StringComparer.Ordinal);
     DateOnly countedDay;
     long today;
 
-    // Counts one greeting served on the given local day; a new day starts the count again.
-    public void Record(DateOnly day)
+    // Counts one greeting served on the given local day in the given language; a new day starts the day count again.
+    public void Record(DateOnly day, string code)
     {
         lock (gate)
         {
@@ -18,6 +19,16 @@ public sealed class GreetingStatistics(TimeProvider time)
                 today = 0;
             }
             today++;
+            byLanguage[code] = byLanguage.GetValueOrDefault(code) + 1;
+        }
+    }
+
+    // The number of greetings served per language code since the program started.
+    public IReadOnlyDictionary<string, long> ByLanguage()
+    {
+        lock (gate)
+        {
+            return new Dictionary<string, long>(byLanguage, StringComparer.Ordinal);
         }
     }
 

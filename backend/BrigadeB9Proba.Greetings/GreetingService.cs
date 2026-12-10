@@ -15,7 +15,6 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
         };
 
     readonly Lock gate = new();
-    readonly Dictionary<string, long> byLanguage = new(StringComparer.Ordinal);
     readonly Dictionary<string, long> names = new(StringComparer.Ordinal);
     long served;
 
@@ -30,11 +29,10 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
             ? phrases
             : ("en", "Good morning", "Hello", "Good evening", "world");
         var normalized = Names.Normalize(name, defaultName);
-        statistics.Record(DateOnly.FromDateTime(now.DateTime));
-        lock (gate)
+        statistics.Record(DateOnly.FromDateTime(now.DateTime), code);
+        if (!string.IsNullOrWhiteSpace(name))
         {
-            byLanguage[code] = byLanguage.GetValueOrDefault(code) + 1;
-            if (!string.IsNullOrWhiteSpace(name))
+            lock (gate)
             {
                 names[normalized] = names.GetValueOrDefault(normalized) + 1;
             }
@@ -48,11 +46,12 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
     public GreetingStats Stats()
     {
         var today = statistics.Today();
+        var byLanguage = statistics.ByLanguage();
         lock (gate)
         {
             return new GreetingStats(
                 today,
-                new Dictionary<string, long>(byLanguage, StringComparer.Ordinal),
+                byLanguage,
                 names
                     .OrderByDescending(n => n.Value)
                     .ThenBy(n => n.Key, StringComparer.InvariantCulture)

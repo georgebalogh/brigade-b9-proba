@@ -14,8 +14,6 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
             ["de"] = ("de", "Guten Morgen", "Hallo", "Hallo", "Welt"),
         };
 
-    readonly Lock gate = new();
-    readonly Dictionary<string, long> names = new(StringComparer.Ordinal);
     long served;
 
     // The number of greetings served by this instance since the program started.
@@ -29,35 +27,12 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
             ? phrases
             : ("en", "Good morning", "Hello", "Good evening", "world");
         var normalized = Names.Normalize(name, defaultName);
-        statistics.Record(DateOnly.FromDateTime(now.DateTime), code);
-        if (!string.IsNullOrWhiteSpace(name))
-        {
-            lock (gate)
-            {
-                names[normalized] = names.GetValueOrDefault(normalized) + 1;
-            }
-        }
+        statistics.Record(DateOnly.FromDateTime(now.DateTime), code, string.IsNullOrWhiteSpace(name) ? null : normalized);
         var hour = now.Hour;
         var phrase = hour < 10 ? morning : hour < 18 ? daytime : evening;
         return new($"{phrase}, {normalized}!");
     }
 
     // The statistics of the greetings served on the current local day, per language and the five most often greeted names since the program started.
-    public GreetingStats Stats()
-    {
-        var today = statistics.Today();
-        var byLanguage = statistics.ByLanguage();
-        lock (gate)
-        {
-            return new GreetingStats(
-                today,
-                byLanguage,
-                names
-                    .OrderByDescending(n => n.Value)
-                    .ThenBy(n => n.Key, StringComparer.InvariantCulture)
-                    .Take(5)
-                    .Select(n => new NameCount(n.Key, n.Value))
-                    .ToList());
-        }
-    }
+    public GreetingStats Stats() => new(statistics.Today(), statistics.ByLanguage(), statistics.TopNames());
 }

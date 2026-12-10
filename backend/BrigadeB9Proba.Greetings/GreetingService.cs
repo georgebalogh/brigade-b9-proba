@@ -3,9 +3,9 @@ using BrigadeB9Proba.Common;
 namespace BrigadeB9Proba.Greetings;
 
 // Use the morning greeting before 10 a.m. and the evening greeting from 6 p.m. local time, in the caller's language when it is known.
-public sealed class GreetingService(TimeProvider time, GreetingStatistics statistics)
+public sealed class GreetingService(TimeProvider time, GreetingStatistics statistics, GreetingHistory history)
 {
-    public GreetingService(TimeProvider time) : this(time, new GreetingStatistics(time)) { }
+    public GreetingService(TimeProvider time) : this(time, new GreetingStatistics(time), new GreetingHistory()) { }
 
     static readonly Dictionary<string, (string Code, string Morning, string Daytime, string Evening, string DefaultName)> Phrases =
         new(StringComparer.InvariantCultureIgnoreCase)
@@ -28,6 +28,7 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
             : ("en", "Good morning", "Hello", "Good evening", "world");
         var normalized = Names.Normalize(name, defaultName);
         statistics.Record(DateOnly.FromDateTime(now.DateTime), code, string.IsNullOrWhiteSpace(name) ? null : normalized);
+        history.Add(new GreetingHistoryEntry(normalized, code, now));
         var hour = now.Hour;
         var phrase = hour < 10 ? morning : hour < 18 ? daytime : evening;
         return new($"{phrase}, {normalized}!");

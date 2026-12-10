@@ -14,6 +14,12 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
             ["de"] = ("de", "Guten Morgen", "Hallo", "Hallo", "Welt"),
         };
 
+    const string English = "en";
+
+    // The supported language codes in alphabetical order: those of the phrase table plus the English fallback.
+    public static IReadOnlyList<string> Languages { get; } =
+        Phrases.Values.Select(p => p.Code).Append(English).Order(StringComparer.Ordinal).ToArray();
+
     long served;
 
     // The number of greetings served by this instance since the program started.
@@ -25,7 +31,7 @@ public sealed class GreetingService(TimeProvider time, GreetingStatistics statis
         var now = time.GetLocalNow();
         var (code, morning, daytime, evening, defaultName) = lang is not null && Phrases.TryGetValue(lang, out var phrases)
             ? phrases
-            : ("en", "Good morning", "Hello", "Good evening", "world");
+            : (English, "Good morning", "Hello", "Good evening", "world");
         var normalized = Names.Normalize(name, defaultName);
         statistics.Record(DateOnly.FromDateTime(now.DateTime), code, string.IsNullOrWhiteSpace(name) ? null : normalized);
         history.Add(new GreetingHistoryEntry(normalized, code, now));

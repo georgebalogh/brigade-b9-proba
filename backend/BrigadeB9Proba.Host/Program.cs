@@ -24,6 +24,8 @@ app.MapGet("/api/greeting/stats", (GreetingStatistics statistics) => TypedResult
 
 app.MapGet("/api/greeting/history", (GreetingHistory history) => TypedResults.Ok(history.Latest()));
 
+app.MapGet("/api/languages", () => TypedResults.Ok(GreetingService.Languages));
+
 app.Run();
 
 // WebApplicationFactory uses this entry point in tests.

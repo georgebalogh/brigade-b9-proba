@@ -187,6 +187,42 @@ public class GreetingStatsTests
             TopNames(await GetStatsAsync(accented)));
     }
 
+    [Fact]
+    [Trait("ac", "AC-D-022")]
+    public async Task The_overview_is_one_object_with_today_byLanguage_and_topNames()
+    {
+        using var fresh = new GreetingApi(15);
+        var empty = await GetStatsAsync(fresh);
+        AssertOverviewShape(empty);
+        Assert.Equal(0, empty.GetProperty("today").GetInt64());
+        Assert.Empty(empty.GetProperty("byLanguage").EnumerateObject());
+        Assert.Empty(empty.GetProperty("topNames").EnumerateArray());
+
+        using var greeted = new GreetingApi(15);
+        await greeted.GetTextAsync("name=Anna&lang=hu");
+        AssertOverviewShape(await GetStatsAsync(greeted));
+
+        using var published = new GreetingApi(15);
+        using var client = published.CreateClient();
+        var json = await client.GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+        using var document = JsonDocument.Parse(json);
+        var stats = document.RootElement.GetProperty("paths").GetProperty("/api/greeting/stats");
+        Assert.True(stats.TryGetProperty("get", out _));
+    }
+
+    static void AssertOverviewShape(JsonElement stats)
+    {
+        Assert.Equal(JsonValueKind.Object, stats.ValueKind);
+        Assert.Equal(
+            new Dictionary<string, JsonValueKind>
+            {
+                ["today"] = JsonValueKind.Number,
+                ["byLanguage"] = JsonValueKind.Object,
+                ["topNames"] = JsonValueKind.Array,
+            },
+            stats.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.ValueKind, StringComparer.Ordinal));
+    }
+
     static async Task GreetAsync(GreetingApi api, string query, int times)
     {
         for (var i = 0; i < times; i++)

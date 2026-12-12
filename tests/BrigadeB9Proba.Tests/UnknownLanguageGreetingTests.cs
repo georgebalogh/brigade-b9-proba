@@ -8,13 +8,13 @@ public class UnknownLanguageGreetingTests
     [Theory]
     [Trait("ac", "AC-004-01")]
     [InlineData(8, "name=Anna&lang=xx", "Good morning, Anna!")]
-    [InlineData(15, "name=Anna&lang=fr", "Hello, Anna!")]
-    [InlineData(10, "name=Anna&lang=fr", "Hello, Anna!")]
+    [InlineData(15, "name=Anna&lang=xx", "Hello, Anna!")]
+    [InlineData(10, "name=Anna&lang=xx", "Hello, Anna!")]
     [InlineData(8, "name=Anna&lang=XX", "Good morning, Anna!")]
-    [InlineData(15, "name=Anna&lang=Fr", "Hello, Anna!")]
+    [InlineData(15, "name=Anna&lang=Xx", "Hello, Anna!")]
     [InlineData(15, "name=Anna&lang=en", "Hello, Anna!")]
     [InlineData(15, "lang=xx", "Hello, world!")]
-    [InlineData(8, "name=&lang=FR", "Good morning, world!")]
+    [InlineData(8, "name=&lang=XX", "Good morning, world!")]
     public async Task Unknown_language_codes_get_the_English_greeting(int hour, string query, string expected)
     {
         using var api = new GreetingApi(hour);

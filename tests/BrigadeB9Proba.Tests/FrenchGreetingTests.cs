@@ -30,4 +30,21 @@ public class FrenchGreetingTests
             Assert.Equal("Bonjour, Anna!", await api.GetTextAsync(query));
         }
     }
+
+    [Fact]
+    [Trait("ac", "AC-034-02")]
+    public async Task French_greeting_without_a_name_addresses_the_world_as_monde()
+    {
+        foreach (var (hour, query, expected) in new[]
+        {
+            (15, "lang=fr", "Bonjour, monde!"),
+            (8, "name=%20%20&lang=fr", "Bonjour, monde!"),
+            (20, "name=&lang=fr", "Bonsoir, monde!"),
+        })
+        {
+            using var api = new GreetingApi(hour);
+
+            Assert.Equal(expected, await api.GetTextAsync(query));
+        }
+    }
 }

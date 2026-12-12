@@ -30,4 +30,21 @@ public class ItalianGreetingTests
             Assert.Equal("Buongiorno, Anna!", await api.GetTextAsync(query));
         }
     }
+
+    [Fact]
+    [Trait("ac", "AC-042-02")]
+    public async Task Italian_greeting_without_a_name_addresses_the_world_as_mondo()
+    {
+        foreach (var (hour, query, expected) in new[]
+        {
+            (15, "lang=it", "Buongiorno, mondo!"),
+            (8, "name=%20%20&lang=it", "Buongiorno, mondo!"),
+            (20, "name=&lang=it", "Buonasera, mondo!"),
+        })
+        {
+            using var api = new GreetingApi(hour);
+
+            Assert.Equal(expected, await api.GetTextAsync(query));
+        }
+    }
 }

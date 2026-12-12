@@ -1,6 +1,6 @@
 namespace BrigadeB9Proba.Tests;
 
-// Check that Italian callers are greeted with "Buonasera" from 18:00 local time and not before.
+// Check that Italian callers are greeted with "Buongiorno" before 18:00 and "Buonasera" from 18:00 local time.
 public class ItalianGreetingTests
 {
     [Fact]
@@ -17,5 +17,17 @@ public class ItalianGreetingTests
         using var beforeEvening = new GreetingApi(17);
 
         Assert.DoesNotContain("Buonasera", await beforeEvening.GetTextAsync("name=Anna&lang=it"));
+    }
+
+    [Fact]
+    [Trait("ac", "AC-042-01")]
+    public async Task Italian_greeting_says_buongiorno_in_the_morning_and_during_the_day()
+    {
+        foreach (var (hour, query) in new[] { (8, "name=Anna&lang=it"), (10, "name=Anna&lang=it"), (17, "name=Anna&lang=it"), (15, "name=Anna&lang=IT") })
+        {
+            using var api = new GreetingApi(hour);
+
+            Assert.Equal("Buongiorno, Anna!", await api.GetTextAsync(query));
+        }
     }
 }

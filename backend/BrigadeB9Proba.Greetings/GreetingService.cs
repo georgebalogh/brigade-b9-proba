@@ -13,6 +13,7 @@ public sealed class GreetingService(TimeProvider time)
             ["fr"] = ("Bonjour", "Bonjour", "Bonsoir", "monde"),
             ["es"] = ("Hola", "Hola", "Hola", "world"),
             ["it"] = ("Buongiorno", "Buongiorno", "Buonasera", "mondo"),
+            ["nl"] = ("Hoi", "Hoi", "Hoi", "world"),
         };
 
     long served;

@@ -11,6 +11,7 @@ public sealed class GreetingService(TimeProvider time)
             ["hu"] = ("Jó reggelt", "Szia", "Szia", "világ"),
             ["de"] = ("Guten Morgen", "Hallo", "Hallo", "Welt"),
             ["fr"] = ("Bonjour", "Bonjour", "Bonsoir", "monde"),
+            ["es"] = ("Hola", "Hola", "Hola", "world"),
         };
 
     long served;
